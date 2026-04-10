@@ -1,0 +1,387 @@
+
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden">Outil de gestion du parking entreprise — mobilité douce en premier</h2>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.tabs{display:flex;gap:4px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.5rem}
+.tab{padding:8px 16px;font-size:14px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--color-text-secondary);border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary)}
+.tab:hover:not(.active){color:var(--color-text-primary)}
+.panel{display:none}.panel.active{display:block}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:500}
+.badge-green{background:#EAF3DE;color:#3B6D11}
+.badge-amber{background:#FAEEDA;color:#854F0B}
+.badge-blue{background:#E6F1FB;color:#185FA5}
+.badge-purple{background:#EEEDFE;color:#3C3489}
+.badge-teal{background:#E1F5EE;color:#0F6E56}
+.badge-gray{background:#F1EFE8;color:#5F5E5A}
+.badge-red{background:#FCEBEB;color:#A32D2D}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.spot-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:1rem 0}
+.spot{padding:10px 6px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);text-align:center;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;background:var(--color-background-primary)}
+.spot.carpool{background:#E1F5EE;border-color:#5DCAA5;color:#085041}
+.spot.electric{background:#E6F1FB;border-color:#85B7EB;color:#0C447C}
+.spot.reserved{background:#F1EFE8;border-color:#B4B2A9;color:#5F5E5A;cursor:default}
+.spot.free{background:#EAF3DE;border-color:#97C459;color:#3B6D11}
+.spot.selected{border-width:2px;border-color:var(--color-text-primary)}
+.spot:hover:not(.reserved):not(.selected){opacity:.8}
+.spot-icon{font-size:16px;display:block;margin-bottom:3px}
+input,select{width:100%;padding:8px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary);margin-bottom:12px}
+input:focus,select:focus{outline:none;border-color:var(--color-text-primary)}
+label{font-size:13px;color:var(--color-text-secondary);display:block;margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer;background:var(--color-background-primary);color:var(--color-text-primary);transition:all .15s}
+.btn:hover{background:var(--color-background-secondary)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+.btn-primary:hover{opacity:.88;background:var(--color-text-primary)}
+.divider{height:0.5px;background:var(--color-border-tertiary);margin:1rem 0}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.5rem}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem}
+.stat-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+.stat-val{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.tip-card{border-left:3px solid;padding:.75rem 1rem;margin-bottom:.75rem;background:var(--color-background-secondary)}
+.tip-card.green{border-left-color:#1D9E75}
+.tip-card.blue{border-left-color:#378ADD}
+.tip-card.amber{border-left-color:#EF9F27}
+.tip-card.purple{border-left-color:#7F77DD}
+.alert{padding:.75rem 1rem;border-radius:var(--border-radius-md);font-size:13px;margin-bottom:1rem;display:flex;align-items:flex-start;gap:8px}
+.alert-success{background:#EAF3DE;color:#27500A;border:0.5px solid #C0DD97}
+.alert-info{background:#E6F1FB;color:#0C447C;border:0.5px solid #85B7EB}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.section-title{font-size:15px;font-weight:500;color:var(--color-text-primary);margin-bottom:.75rem}
+.small{font-size:12px;color:var(--color-text-secondary)}
+.charging-slot{display:flex;align-items:center;gap:10px;padding:.75rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);margin-bottom:8px}
+.charging-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.progress-bar{height:6px;background:var(--color-border-tertiary);border-radius:3px;flex:1}
+.progress-fill{height:100%;border-radius:3px;transition:width .3s}
+</style>
+
+<div style="padding:1rem 0">
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+  <div>
+    <div style="font-size:18px;font-weight:500;color:var(--color-text-primary)">Gestion du parking</div>
+    <div style="font-size:13px;color:var(--color-text-secondary)">Vendredi 10 avril · 8h30</div>
+  </div>
+  <span class="badge badge-green">● 4 places libres</span>
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><div class="stat-label">Places co-voit.</div><div class="stat-val" style="color:#0F6E56">10</div></div>
+  <div class="stat"><div class="stat-label">Bornes élec.</div><div class="stat-val" style="color:#185FA5">4</div></div>
+  <div class="stat"><div class="stat-label">Vélos / PMR</div><div class="stat-val" style="color:#854F0B">6</div></div>
+  <div class="stat"><div class="stat-label">Places libres</div><div class="stat-val" id="free-count">4</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPanel('mobility',this)">Mobilité douce</button>
+  <button class="tab" onclick="showPanel('book',this)">Réserver (covoiturage)</button>
+  <button class="tab" onclick="showPanel('manage',this)">Gestion parking</button>
+  <button class="tab" onclick="showPanel('electric',this)">Bornes de recharge</button>
+</div>
+
+<div id="panel-mobility" class="panel active">
+  <div class="section-title">Messages du jour</div>
+  <div id="mobility-messages"></div>
+  <div class="divider"></div>
+  <div class="section-title">Alternatives recommandées</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div class="card" style="margin:0">
+      <div style="font-size:22px;margin-bottom:6px">🚲</div>
+      <div style="font-weight:500;font-size:14px;margin-bottom:4px">Forfait mobilité durable</div>
+      <div style="font-size:12px;color:var(--color-text-secondary)">Jusqu'à 800 €/an défiscalisés pour venir à vélo ou en trottinette.</div>
+      <button class="btn" style="margin-top:10px;font-size:12px" onclick="sendPrompt('Comment fonctionne le forfait mobilité durable en France ?')">En savoir plus ↗</button>
+    </div>
+    <div class="card" style="margin:0">
+      <div style="font-size:22px;margin-bottom:6px">🚌</div>
+      <div style="font-weight:500;font-size:14px;margin-bottom:4px">Abonnement transports</div>
+      <div style="font-size:12px;color:var(--color-text-secondary)">50 % de prise en charge employeur sur l'abonnement. Consultation en ligne.</div>
+      <button class="btn" style="margin-top:10px;font-size:12px" onclick="sendPrompt('Quels sont les avantages de la prise en charge des transports en commun par l\'employeur ?')">En savoir plus ↗</button>
+    </div>
+    <div class="card" style="margin:0">
+      <div style="font-size:22px;margin-bottom:6px">🚗</div>
+      <div style="font-weight:500;font-size:14px;margin-bottom:4px">Trouver un covoitureur</div>
+      <div style="font-size:12px;color:var(--color-text-secondary)">Rejoignez le groupe interne ou renseignez votre trajet pour matcher avec un collègue.</div>
+      <button class="btn" style="margin-top:10px;font-size:12px" onclick="sendPrompt('Comment mettre en place un covoiturage domicile-travail en entreprise ?')">Rejoindre ↗</button>
+    </div>
+    <div class="card" style="margin:0">
+      <div style="font-size:22px;margin-bottom:6px">🏠</div>
+      <div style="font-weight:500;font-size:14px;margin-bottom:4px">Télétravail</div>
+      <div style="font-size:12px;color:var(--color-text-secondary)">Un jour de télétravail = autant de CO₂ économisé que 2 semaines en vélo.</div>
+      <button class="btn" style="margin-top:10px;font-size:12px" onclick="sendPrompt('Quel est l\'impact carbone du télétravail sur les déplacements domicile-travail ?')">Calculer ↗</button>
+    </div>
+  </div>
+</div>
+
+<div id="panel-book" class="panel">
+  <div id="booking-success" class="alert alert-success" style="display:none">
+    <span style="font-size:16px">✓</span>
+    <div><strong>Réservation confirmée !</strong><br><span id="success-msg" style="font-size:12px"></span></div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="section-title">Sélectionnez une place covoiturage</div>
+    <div class="small" style="margin-bottom:.75rem">Places 1–10 réservées aux covoitureurs (2 personnes minimum)</div>
+    <div class="spot-grid" id="carpool-spots"></div>
+    <div id="spot-selected-info" style="display:none" class="alert alert-info">
+      <span style="font-size:16px">ℹ</span>
+      <span id="spot-info-text" style="font-size:13px"></span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Informations de réservation</div>
+    <div class="two-col">
+      <div>
+        <label>Votre nom</label>
+        <input type="text" id="driver-name" placeholder="ex : Sophie Martin">
+        <label>Covoitureur(rice) 1 *</label>
+        <input type="text" id="codriver1" placeholder="Collègue identifié·e">
+        <label>Covoitureur(rice) 2</label>
+        <input type="text" id="codriver2" placeholder="Optionnel">
+      </div>
+      <div>
+        <label>E-mail</label>
+        <input type="email" id="email" placeholder="prenom.nom@entreprise.fr">
+        <label>Date</label>
+        <input type="date" id="booking-date">
+        <label>Heure d'arrivée estimée</label>
+        <input type="time" id="arrival-time" value="08:30">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:.5rem">
+      <button class="btn" onclick="resetForm()">Annuler</button>
+      <button class="btn btn-primary" onclick="submitBooking()">Confirmer et envoyer l'e-mail ↗</button>
+    </div>
+    <div class="small" style="margin-top:.75rem">* Un minimum de 2 covoitureurs identifiés est requis. Un e-mail de confirmation vous sera envoyé.</div>
+  </div>
+</div>
+
+<div id="panel-manage" class="panel">
+  <div class="section-title">Plan du parking</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+    <div>
+      <div class="small" style="margin-bottom:.5rem;font-weight:500">Zone A — Covoiturage (1–10)</div>
+      <div class="spot-grid" id="manage-carpool"></div>
+    </div>
+    <div>
+      <div class="small" style="margin-bottom:.5rem;font-weight:500">Zone B — Autres usages</div>
+      <div class="spot-grid" id="manage-other"></div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="section-title">Légende</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem">
+    <span class="badge badge-teal">🚗 Co-voit. libre</span>
+    <span class="badge badge-gray">🚗 Réservé</span>
+    <span class="badge badge-blue">⚡ Borne élec.</span>
+    <span class="badge badge-amber">♿ PMR</span>
+    <span class="badge badge-purple">🚲 Vélo/trottinette</span>
+    <span class="badge badge-green">✓ Libre</span>
+  </div>
+  <div class="divider"></div>
+  <div class="section-title">Réservations du jour</div>
+  <div id="today-bookings"></div>
+</div>
+
+<div id="panel-electric" class="panel">
+  <div class="alert alert-info" style="margin-bottom:1rem">
+    <span style="font-size:16px">⚡</span>
+    <span style="font-size:13px">4 bornes disponibles · Priorité aux véhicules électriques utilisés pour le covoiturage</span>
+  </div>
+  <div class="section-title">État des bornes en temps réel</div>
+  <div id="charging-slots"></div>
+  <div class="divider"></div>
+  <div class="section-title">Réserver une borne</div>
+  <div class="two-col">
+    <div>
+      <label>Votre immatriculation</label>
+      <input type="text" placeholder="ex : AB-123-CD">
+      <label>Créneau</label>
+      <select>
+        <option>8h00 – 12h00</option>
+        <option>12h00 – 17h00</option>
+        <option>8h00 – 17h00 (journée)</option>
+      </select>
+    </div>
+    <div>
+      <label>Borne</label>
+      <select>
+        <option>B1 — 22kW (libre)</option>
+        <option>B2 — 22kW (libre)</option>
+        <option>B3 — 7kW</option>
+        <option>B4 — 7kW</option>
+      </select>
+      <label>E-mail de confirmation</label>
+      <input type="email" placeholder="prenom.nom@entreprise.fr">
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end">
+    <button class="btn btn-primary" onclick="alert('Réservation borne envoyée ! Confirmation e-mail simulée.')">Réserver la borne ↗</button>
+  </div>
+  <div class="divider"></div>
+  <div class="card">
+    <div class="section-title">Conseil de l'outil</div>
+    <p style="font-size:13px;color:var(--color-text-secondary)">Les bornes sont priorisées pour les véhicules électriques de covoiturage. En cas de besoin, une file d'attente automatique notifie le suivant par e-mail dès qu'une borne se libère.</p>
+  </div>
+</div>
+
+</div>
+
+<script>
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('booking-date').value = today;
+
+const carpoolData = [
+  {id:1,status:'reserved',who:'L. Dupont + A. Fabre',time:'08:15'},
+  {id:2,status:'reserved',who:'M. Chevalier + T. Osei',time:'08:30'},
+  {id:3,status:'free'},{id:4,status:'free'},{id:5,status:'free'},
+  {id:6,status:'reserved',who:'P. Bernard + C. Leroy',time:'09:00'},
+  {id:7,status:'free'},{id:8,status:'free'},
+  {id:9,status:'reserved',who:'N. Rogeau + J. Blanc',time:'08:45'},
+  {id:10,status:'free'}
+];
+
+const otherSpots = [
+  {id:'P11',type:'pmr',label:'♿ PMR'},{id:'P12',type:'pmr',label:'♿ PMR'},
+  {id:'B1',type:'electric',label:'⚡ Borne'},{id:'B2',type:'electric',label:'⚡ Borne'},
+  {id:'B3',type:'electric',label:'⚡ Borne'},{id:'B4',type:'electric',label:'⚡ Borne'},
+  {id:'V1',type:'bike',label:'🚲 Vélo'},{id:'V2',type:'bike',label:'🚲 Vélo'},
+  {id:'V3',type:'bike',label:'🚲 Vélo'},{id:'V4',type:'bike',label:'🚲 Vélo'}
+];
+
+const chargingData = [
+  {id:'B1',power:'22kW',status:'libre',vehicle:null,pct:0},
+  {id:'B2',power:'22kW',status:'en charge',vehicle:'EV-Clio ZE',pct:62},
+  {id:'B3',power:'7kW',status:'en charge',vehicle:'Zoé R110',pct:88},
+  {id:'B4',power:'7kW',status:'libre',vehicle:null,pct:0}
+];
+
+const messages = [
+  {emoji:'🌞',text:"Aujourd'hui, 3 collègues arrivent en vélo. Vous pouvez faire de même — et garer votre voiture à la maison.",color:'green'},
+  {emoji:'🚉',text:"Le train + vélo depuis la gare : 18 min. Voiture : 22 min (avec stationnement). Le calcul est vite fait.",color:'blue'},
+  {emoji:'🤝',text:"Covoiturer, c'est partager un trajet et parfois une conversation qui compte.",color:'purple'},
+  {emoji:'⚡',text:"Votre prochaine voiture sera peut-être électrique. En attendant, une borne vous attend.",color:'amber'}
+];
+
+let selectedSpot = null;
+
+function showPanel(id, tab) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  tab.classList.add('active');
+}
+
+function renderCarpoolSpots() {
+  const grid = document.getElementById('carpool-spots');
+  grid.innerHTML = '';
+  carpoolData.forEach(s => {
+    const div = document.createElement('div');
+    const isFree = s.status === 'free';
+    div.className = 'spot ' + (isFree ? 'carpool' : 'reserved') + (selectedSpot===s.id?' selected':'');
+    div.innerHTML = `<span class="spot-icon">${isFree?'🟢':'🔴'}</span>Place ${s.id}<br><span style="font-size:10px">${isFree?'libre':'réservé'}</span>`;
+    if(isFree) div.onclick = () => selectSpot(s.id);
+    grid.appendChild(div);
+  });
+}
+
+function selectSpot(id) {
+  selectedSpot = id;
+  renderCarpoolSpots();
+  document.getElementById('spot-selected-info').style.display = 'flex';
+  document.getElementById('spot-info-text').textContent = `Place ${id} sélectionnée — proche de l'entrée principale. Confirmez avec vos informations ci-dessous.`;
+}
+
+function submitBooking() {
+  const name = document.getElementById('driver-name').value.trim();
+  const co1 = document.getElementById('codriver1').value.trim();
+  const email = document.getElementById('email').value.trim();
+  if(!name||!co1||!email||!selectedSpot){
+    alert('Veuillez remplir votre nom, l\'e-mail, au moins un covoitureur et sélectionner une place.');
+    return;
+  }
+  const spot = carpoolData.find(s=>s.id===selectedSpot);
+  if(spot){spot.status='reserved';spot.who=name+' + '+co1;}
+  const freeCount = carpoolData.filter(s=>s.status==='free').length;
+  document.getElementById('free-count').textContent = freeCount;
+  document.getElementById('success-msg').textContent = `Place ${selectedSpot} · ${name} + ${co1} · E-mail envoyé à ${email}`;
+  document.getElementById('booking-success').style.display = 'flex';
+  selectedSpot = null;
+  renderCarpoolSpots();
+  renderManage();
+  renderTodayBookings();
+}
+
+function resetForm() {
+  selectedSpot = null;
+  renderCarpoolSpots();
+  document.getElementById('booking-success').style.display = 'none';
+  document.getElementById('spot-selected-info').style.display = 'none';
+  ['driver-name','codriver1','codriver2','email'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('arrival-time').value='08:30';
+  document.getElementById('booking-date').value=today;
+}
+
+function renderManage() {
+  const gc = document.getElementById('manage-carpool');
+  gc.innerHTML = '';
+  carpoolData.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'spot ' + (s.status==='free'?'carpool':'reserved');
+    div.innerHTML = `<span class="spot-icon">${s.status==='free'?'🟢':'🔴'}</span>${s.id}<br><span style="font-size:9px">${s.status==='free'?'libre':'réservé'}</span>`;
+    gc.appendChild(div);
+  });
+  const go = document.getElementById('manage-other');
+  go.innerHTML = '';
+  otherSpots.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'spot ' + (s.type==='electric'?'electric':s.type==='pmr'?'reserved':'free');
+    div.innerHTML = `<span class="spot-icon" style="font-size:14px">${s.label.split(' ')[0]}</span>${s.id}<br><span style="font-size:9px">${s.type==='electric'?'borne':s.type==='pmr'?'PMR':'libre'}</span>`;
+    go.appendChild(div);
+  });
+}
+
+function renderTodayBookings() {
+  const cont = document.getElementById('today-bookings');
+  const reserved = carpoolData.filter(s=>s.status==='reserved');
+  cont.innerHTML = reserved.map(s=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.75rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="badge badge-teal">Place ${s.id}</span>
+        <span style="font-size:13px">${s.who||'—'}</span>
+      </div>
+      <span style="font-size:12px;color:var(--color-text-secondary)">${s.time||'—'}</span>
+    </div>`).join('');
+}
+
+function renderCharging() {
+  const cont = document.getElementById('charging-slots');
+  cont.innerHTML = chargingData.map(b=>`
+    <div class="charging-slot">
+      <div class="charging-icon" style="background:${b.status==='libre'?'#EAF3DE':'#E6F1FB'};color:${b.status==='libre'?'#27500A':'#0C447C'}">⚡</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-size:13px;font-weight:500">Borne ${b.id} · ${b.power}</span>
+          <span class="badge ${b.status==='libre'?'badge-green':'badge-blue'}">${b.status}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${b.pct}%;background:${b.pct>80?'#1D9E75':'#378ADD'}"></div></div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-top:3px">${b.vehicle?b.vehicle+' · '+b.pct+'% chargé':'Disponible immédiatement'}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderMessages() {
+  const cont = document.getElementById('mobility-messages');
+  cont.innerHTML = messages.map(m=>`
+    <div class="tip-card ${m.color}">
+      <span style="font-size:16px;margin-right:8px">${m.emoji}</span>
+      <span style="font-size:13px;color:var(--color-text-primary)">${m.text}</span>
+    </div>`).join('');
+}
+
+renderCarpoolSpots();
+renderManage();
+renderTodayBookings();
+renderCharging();
+renderMessages();
+</script>
